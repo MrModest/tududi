@@ -531,7 +531,7 @@ const SearchMenu: React.FC<SearchMenuProps> = ({
             }}
         >
             {/* Filter Badges Section */}
-            <div className="border-b border-gray-200 dark:border-gray-700 overflow-y-auto max-h-[40vh] md:max-h-none">
+            <div className="max-h-[60%] shrink-0 overflow-y-auto border-b border-gray-200 dark:border-gray-700">
                 {/* Search Description */}
                 {hasActiveFilters && searchDescription && (
                     <>

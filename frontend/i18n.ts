@@ -87,7 +87,7 @@ i18nInstance
         ns: ['translation'],
         backend: {
             loadPath: 'locales/{{lng}}/{{ns}}.json',
-            queryStringParams: { v: '2' },
+            queryStringParams: { v: '3' },
             requestOptions: {
                 cache: 'default',
                 credentials: 'same-origin',

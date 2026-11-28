@@ -304,7 +304,8 @@ class SearchService {
         let tagMatch = null;
         if (tagNames.length > 0) {
             const matchingIds =
-                tagIds.length > 0 && (!matchAny || tagIds.length === tagNames.length)
+                tagIds.length > 0 &&
+                (!matchAny || tagIds.length === tagNames.length)
                     ? await searchRepository.findTaskIdsWithAllTags(tagIds)
                     : [];
             if (!matchAny && matchingIds.length === 0) {
@@ -710,7 +711,12 @@ class SearchService {
             userId,
             tagNames
         );
-        if (!params.matchAny && !params.excludedProjectUid && tagNames.length > 0 && tagIds.length === 0) {
+        if (
+            !params.matchAny &&
+            !params.excludedProjectUid &&
+            tagNames.length > 0 &&
+            tagIds.length === 0
+        ) {
             return { results: [] };
         }
 

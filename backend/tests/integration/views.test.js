@@ -27,7 +27,9 @@ describe('Views Routes', () => {
         const today = startOfToday.toDate();
         const overdue = startOfToday.clone().subtract(1, 'minute').toDate();
 
-        const other = await createTestUser({ email: 'other-focus@example.com' });
+        const other = await createTestUser({
+            email: 'other-focus@example.com',
+        });
         const excluded = await Project.create({
             user_id: user.id,
             name: 'project1',
@@ -46,7 +48,10 @@ describe('Views Routes', () => {
             status: 'accepted',
         });
         const pinned = await Tag.create({ user_id: user.id, name: 'pinned' });
-        const anotherTag = await Tag.create({ user_id: user.id, name: 'other' });
+        const anotherTag = await Tag.create({
+            user_id: user.id,
+            name: 'other',
+        });
 
         const makeTask = (name, overrides = {}) =>
             Task.create({ user_id: user.id, name, ...overrides });
@@ -57,32 +62,52 @@ describe('Views Routes', () => {
             project_id: shared.id,
             due_date: today,
         });
-        const late = await makeTask('Overdue without a project', { due_date: overdue });
-        const overlap = await makeTask('Pinned and due today', { due_date: today });
+        const late = await makeTask('Overdue without a project', {
+            due_date: overdue,
+        });
+        const overlap = await makeTask('Pinned and due today', {
+            due_date: today,
+        });
         await overlap.addTags([pinned, anotherTag]);
 
-        const excludedPinned = await makeTask('Excluded pinned task', { project_id: excluded.id });
+        const excludedPinned = await makeTask('Excluded pinned task', {
+            project_id: excluded.id,
+        });
         await excludedPinned.addTag(pinned);
-        await makeTask('Excluded task due today', { project_id: excluded.id, due_date: today });
-        await makeTask('Excluded overdue task', { project_id: excluded.id, due_date: overdue });
-        await makeTask('Private task due today', { user_id: other.id, due_date: today });
+        await makeTask('Excluded task due today', {
+            project_id: excluded.id,
+            due_date: today,
+        });
+        await makeTask('Excluded overdue task', {
+            project_id: excluded.id,
+            due_date: overdue,
+        });
+        await makeTask('Private task due today', {
+            user_id: other.id,
+            due_date: today,
+        });
         await makeTask('Unmatched task');
-        await makeTask('Future task', { due_date: startOfToday.clone().add(1, 'day').toDate() });
+        await makeTask('Future task', {
+            due_date: startOfToday.clone().add(1, 'day').toDate(),
+        });
         await makeTask('Completed overdue task', {
             due_date: overdue,
             status: Task.STATUS.DONE,
             completed_at: today,
         });
 
-        const saved = await agent.post('/api/views').send({
-            name: 'Focus',
-            filters: ['Task'],
-            tags: ['pinned'],
-            due: 'today',
-            extras: ['overdue'],
-            match_any: true,
-            excluded_project_uid: excluded.uid,
-        }).expect(201);
+        const saved = await agent
+            .post('/api/views')
+            .send({
+                name: 'Focus',
+                filters: ['Task'],
+                tags: ['pinned'],
+                due: 'today',
+                extras: ['overdue'],
+                match_any: true,
+                excluded_project_uid: excluded.uid,
+            })
+            .expect(201);
         const path = `/api/views/${saved.body.uid}`;
         await agent.patch(path).send({ is_pinned: true }).expect(200);
         const { body: view } = await agent.get(path).expect(200);
@@ -103,12 +128,30 @@ describe('Views Routes', () => {
             status: 'active',
         };
 
-        const first = await agent.get('/api/search').query({ ...query, limit: 2 }).expect(200);
-        const second = await agent.get('/api/search').query({ ...query, limit: 2, offset: 2 }).expect(200);
-        expect(first.body.pagination).toEqual({ total: 4, limit: 2, offset: 0, hasMore: true });
-        expect(second.body.pagination).toEqual({ total: 4, limit: 2, offset: 2, hasMore: false });
+        const first = await agent
+            .get('/api/search')
+            .query({ ...query, limit: 2 })
+            .expect(200);
+        const second = await agent
+            .get('/api/search')
+            .query({ ...query, limit: 2, offset: 2 })
+            .expect(200);
+        expect(first.body.pagination).toEqual({
+            total: 4,
+            limit: 2,
+            offset: 0,
+            hasMore: true,
+        });
+        expect(second.body.pagination).toEqual({
+            total: 4,
+            limit: 2,
+            offset: 2,
+            hasMore: false,
+        });
         expect(
-            [...first.body.results, ...second.body.results].map(({ uid }) => uid).sort()
+            [...first.body.results, ...second.body.results]
+                .map(({ uid }) => uid)
+                .sort()
         ).toEqual([tagged.uid, dated.uid, late.uid, overlap.uid].sort());
 
         const withoutTag = await agent

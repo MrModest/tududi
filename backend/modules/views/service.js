@@ -47,7 +47,8 @@ class ViewsService {
 
         const validatedName = validateName(name);
         const matchAny = validateMatchAny(match_any);
-        const excludedProjectUid = validateExcludedProjectUid(excluded_project_uid);
+        const excludedProjectUid =
+            validateExcludedProjectUid(excluded_project_uid);
         validateTaskOnlyFilters(filters || [], matchAny, excludedProjectUid);
 
         return viewsRepository.createForUser(userId, {
@@ -106,7 +107,8 @@ class ViewsService {
         if (match_any !== undefined)
             updates.match_any = validateMatchAny(match_any);
         if (excluded_project_uid !== undefined)
-            updates.excluded_project_uid = validateExcludedProjectUid(excluded_project_uid);
+            updates.excluded_project_uid =
+                validateExcludedProjectUid(excluded_project_uid);
 
         validateTaskOnlyFilters(
             updates.filters ?? view.filters,

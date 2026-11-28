@@ -140,13 +140,16 @@ const SearchMenu: React.FC<SearchMenuProps> = ({
     const [matchAny, setMatchAny] = useState(false);
     const [excludedProjectUid, setExcludedProjectUid] = useState('');
     const [availableProjects, setAvailableProjects] = useState<Project[]>([]);
-    const taskOnly = selectedFilters.length === 1 && selectedFilters[0] === 'Task';
+    const taskOnly =
+        selectedFilters.length === 1 && selectedFilters[0] === 'Task';
 
     useEffect(() => {
         if (taskOnly) {
             fetchProjects()
                 .then(setAvailableProjects)
-                .catch((error) => console.error('Error fetching projects:', error));
+                .catch((error) =>
+                    console.error('Error fetching projects:', error)
+                );
         }
     }, [taskOnly]);
 
@@ -238,7 +241,8 @@ const SearchMenu: React.FC<SearchMenuProps> = ({
                     due: selectedDue || null,
                     defer: selectedDefer || null,
                     match_any: taskOnly && matchAny,
-                    excluded_project_uid: (taskOnly && excludedProjectUid) || null,
+                    excluded_project_uid:
+                        (taskOnly && excludedProjectUid) || null,
                     tags: selectedTags.length > 0 ? selectedTags : null,
                     extras: selectedExtras.length > 0 ? selectedExtras : null,
                 }),
@@ -500,9 +504,10 @@ const SearchMenu: React.FC<SearchMenuProps> = ({
         );
     };
 
-    const searchDescription = taskOnly && matchAny
-        ? t('search.matchAnyTaskCriteria')
-        : buildSearchDescription();
+    const searchDescription =
+        taskOnly && matchAny
+            ? t('search.matchAnyTaskCriteria')
+            : buildSearchDescription();
     const hasActiveFilters =
         selectedFilters.length > 0 ||
         searchQuery.trim() ||
@@ -749,9 +754,13 @@ const SearchMenu: React.FC<SearchMenuProps> = ({
                                     <input
                                         type="checkbox"
                                         checked={matchAny}
-                                        onChange={(e) => setMatchAny(e.target.checked)}
+                                        onChange={(e) =>
+                                            setMatchAny(e.target.checked)
+                                        }
                                         onMouseDown={(e) => e.stopPropagation()}
-                                        onTouchStart={(e) => e.stopPropagation()}
+                                        onTouchStart={(e) =>
+                                            e.stopPropagation()
+                                        }
                                     />
                                     {t('search.matchAnyTaskCriteria')}
                                 </label>
@@ -760,13 +769,24 @@ const SearchMenu: React.FC<SearchMenuProps> = ({
                                     <select
                                         className="rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm"
                                         value={excludedProjectUid}
-                                        onChange={(e) => setExcludedProjectUid(e.target.value)}
+                                        onChange={(e) =>
+                                            setExcludedProjectUid(
+                                                e.target.value
+                                            )
+                                        }
                                         onMouseDown={(e) => e.stopPropagation()}
-                                        onTouchStart={(e) => e.stopPropagation()}
+                                        onTouchStart={(e) =>
+                                            e.stopPropagation()
+                                        }
                                     >
-                                        <option value="">{t('search.noProjectExclusion')}</option>
+                                        <option value="">
+                                            {t('search.noProjectExclusion')}
+                                        </option>
                                         {availableProjects.map((project) => (
-                                            <option key={project.uid} value={project.uid}>
+                                            <option
+                                                key={project.uid}
+                                                value={project.uid}
+                                            >
                                                 {project.name}
                                             </option>
                                         ))}

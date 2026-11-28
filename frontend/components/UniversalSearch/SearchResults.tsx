@@ -21,6 +21,8 @@ interface SearchResultsProps {
     selectedDefer: string | null;
     selectedTags: string[];
     selectedExtras: string[];
+    matchAny: boolean;
+    excludedProjectUid: string;
     onClose: () => void;
 }
 
@@ -44,6 +46,8 @@ const SearchResults: React.FC<SearchResultsProps> = ({
     selectedDefer,
     selectedTags,
     selectedExtras,
+    matchAny,
+    excludedProjectUid,
     onClose,
 }) => {
     const { t } = useTranslation();
@@ -81,6 +85,8 @@ const SearchResults: React.FC<SearchResultsProps> = ({
                     tags: selectedTags.length > 0 ? selectedTags : undefined,
                     extras:
                         selectedExtras.length > 0 ? selectedExtras : undefined,
+                    matchAny,
+                    excludedProjectUid,
                     scope: focusScopeParams(focus),
                 });
                 setResults(data.results);
@@ -103,6 +109,8 @@ const SearchResults: React.FC<SearchResultsProps> = ({
         selectedDefer,
         selectedTags,
         selectedExtras,
+        matchAny,
+        excludedProjectUid,
         focusId,
     ]);
 

@@ -68,7 +68,10 @@ class SearchRepository {
             include,
             limit,
             offset,
-            order: [['updated_at', 'DESC']],
+            order: [
+                ['updated_at', 'DESC'],
+                ['id', 'DESC'],
+            ],
         });
     }
 

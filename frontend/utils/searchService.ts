@@ -13,6 +13,8 @@ interface SearchParams {
     excludeSubtasks?: boolean;
     status?: 'active' | 'completed' | 'all';
     taskStatus?: string;
+    matchAny?: boolean;
+    excludedProjectUid?: string;
     // Focus scope for live search; saved Views never pass it
     scope?: { area_uid?: string; project_uid?: string };
 }
@@ -72,6 +74,14 @@ export const searchUniversal = async (
 
         if (params.due) {
             queryParams.append('due', params.due);
+        }
+
+        if (params.matchAny) {
+            queryParams.append('match_any', 'true');
+        }
+
+        if (params.excludedProjectUid) {
+            queryParams.append('excluded_project_uid', params.excludedProjectUid);
         }
 
         if (params.defer) {

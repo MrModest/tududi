@@ -46,6 +46,8 @@ interface View {
     extras: string[] | null;
     task_status: string | null;
     is_pinned: boolean;
+    match_any: boolean;
+    excluded_project_uid: string | null;
 }
 
 const ViewDetail: React.FC = () => {
@@ -453,6 +455,9 @@ const ViewDetail: React.FC = () => {
                 filters: resolveViewFilters(normalizedView.filters),
                 priority: normalizedView.priority || undefined,
                 taskStatus: normalizedView.task_status || undefined,
+                matchAny: normalizedView.match_any,
+                excludedProjectUid:
+                    normalizedView.excluded_project_uid || undefined,
                 due: normalizedView.due || undefined,
                 defer: normalizedView.defer || undefined,
                 tags:
@@ -783,9 +788,23 @@ const ViewDetail: React.FC = () => {
                                     view.task_status ||
                                     view.due ||
                                     view.defer ||
+                                    view.match_any ||
+                                    view.excluded_project_uid ||
                                     (view.extras &&
                                         view.extras.length > 0)) && (
                                     <div className="mt-3 flex flex-wrap gap-1.5">
+                                        {view.match_any && (
+                                            <span className="px-2 py-0.5 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded text-xs font-medium">
+                                                {t('search.matchAnyTaskCriteria')}
+                                            </span>
+                                        )}
+                                        {view.excluded_project_uid && (
+                                            <span className="px-2 py-0.5 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded text-xs font-medium">
+                                                {t('search.excludedProject')}{' '}
+                                                {projectLookupMap.byUid.get(view.excluded_project_uid)?.name ||
+                                                    view.excluded_project_uid}
+                                            </span>
+                                        )}
                                         {view.tags.map((tag) => {
                                             const color = getTagColor(tag);
                                             return (

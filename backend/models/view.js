@@ -85,6 +85,15 @@ module.exports = (sequelize) => {
                 type: DataTypes.STRING,
                 allowNull: true,
             },
+            match_any: {
+                type: DataTypes.BOOLEAN,
+                allowNull: false,
+                defaultValue: false,
+            },
+            excluded_project_uid: {
+                type: DataTypes.STRING,
+                allowNull: true,
+            },
             is_pinned: {
                 type: DataTypes.BOOLEAN,
                 allowNull: false,

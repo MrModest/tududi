@@ -1,6 +1,7 @@
 const request = require('supertest');
 const app = require('../../app');
-const { View, Task, Tag, User } = require('../../models');
+const moment = require('moment-timezone');
+const { View, Task, Tag, User, Project, Permission } = require('../../models');
 const { createTestUser } = require('../helpers/testUtils');
 
 describe('Views Routes', () => {
@@ -17,6 +18,107 @@ describe('Views Routes', () => {
             email: 'views-test@example.com',
             password: 'password123',
         });
+    });
+
+    it('runs and paginates the saved task criteria with a project exclusion', async () => {
+        const timezone = 'Pacific/Kiritimati';
+        await user.update({ timezone });
+        const startOfToday = moment.tz(timezone).startOf('day');
+        const today = startOfToday.toDate();
+        const overdue = startOfToday.clone().subtract(1, 'minute').toDate();
+
+        const other = await createTestUser({ email: 'other-focus@example.com' });
+        const excluded = await Project.create({
+            user_id: user.id,
+            name: 'project1',
+        });
+        const shared = await Project.create({
+            user_id: other.id,
+            name: 'Shared project',
+        });
+        await Permission.create({
+            user_id: user.id,
+            resource_type: 'project',
+            resource_uid: shared.uid,
+            access_level: 'ro',
+            propagation: 'direct',
+            granted_by_user_id: other.id,
+            status: 'accepted',
+        });
+        const pinned = await Tag.create({ user_id: user.id, name: 'pinned' });
+        const anotherTag = await Tag.create({ user_id: user.id, name: 'other' });
+
+        const makeTask = (name, overrides = {}) =>
+            Task.create({ user_id: user.id, name, ...overrides });
+        const tagged = await makeTask('Pinned without a project or deadline');
+        await tagged.addTag(pinned);
+        const dated = await makeTask('Due today in a shared project', {
+            user_id: other.id,
+            project_id: shared.id,
+            due_date: today,
+        });
+        const late = await makeTask('Overdue without a project', { due_date: overdue });
+        const overlap = await makeTask('Pinned and due today', { due_date: today });
+        await overlap.addTags([pinned, anotherTag]);
+
+        const excludedPinned = await makeTask('Excluded pinned task', { project_id: excluded.id });
+        await excludedPinned.addTag(pinned);
+        await makeTask('Excluded task due today', { project_id: excluded.id, due_date: today });
+        await makeTask('Excluded overdue task', { project_id: excluded.id, due_date: overdue });
+        await makeTask('Private task due today', { user_id: other.id, due_date: today });
+        await makeTask('Unmatched task');
+        await makeTask('Future task', { due_date: startOfToday.clone().add(1, 'day').toDate() });
+        await makeTask('Completed overdue task', {
+            due_date: overdue,
+            status: Task.STATUS.DONE,
+            completed_at: today,
+        });
+
+        const saved = await agent.post('/api/views').send({
+            name: 'Focus',
+            filters: ['Task'],
+            tags: ['pinned'],
+            due: 'today',
+            extras: ['overdue'],
+            match_any: true,
+            excluded_project_uid: excluded.uid,
+        }).expect(201);
+        const path = `/api/views/${saved.body.uid}`;
+        await agent.patch(path).send({ is_pinned: true }).expect(200);
+        const { body: view } = await agent.get(path).expect(200);
+        expect(view).toMatchObject({
+            match_any: true,
+            excluded_project_uid: excluded.uid,
+            is_pinned: true,
+        });
+
+        const query = {
+            filters: view.filters.join(','),
+            tags: view.tags.join(','),
+            due: view.due,
+            extras: view.extras.join(','),
+            match_any: String(view.match_any),
+            excluded_project_uid: view.excluded_project_uid,
+            excludeSubtasks: 'true',
+            status: 'active',
+        };
+
+        const first = await agent.get('/api/search').query({ ...query, limit: 2 }).expect(200);
+        const second = await agent.get('/api/search').query({ ...query, limit: 2, offset: 2 }).expect(200);
+        expect(first.body.pagination).toEqual({ total: 4, limit: 2, offset: 0, hasMore: true });
+        expect(second.body.pagination).toEqual({ total: 4, limit: 2, offset: 2, hasMore: false });
+        expect(
+            [...first.body.results, ...second.body.results].map(({ uid }) => uid).sort()
+        ).toEqual([tagged.uid, dated.uid, late.uid, overlap.uid].sort());
+
+        const withoutTag = await agent
+            .get('/api/search')
+            .query({ ...query, tags: 'deleted-tag', limit: 10 })
+            .expect(200);
+        expect(withoutTag.body.pagination.total).toBe(3);
+        expect(withoutTag.body.results.map(({ uid }) => uid).sort()).toEqual(
+            [dated.uid, late.uid, overlap.uid].sort()
+        );
     });
 
     describe('POST /api/views', () => {

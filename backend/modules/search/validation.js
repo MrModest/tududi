@@ -43,6 +43,8 @@ function parseSearchParams(query) {
         task_status: taskStatusParam,
         area_uid: areaUid,
         project_uid: projectUid,
+        match_any: matchAny,
+        excluded_project_uid: excludedProjectUid,
     } = query;
 
     const searchQuery = q ? q.trim() : '';
@@ -79,6 +81,9 @@ function parseSearchParams(query) {
     return {
         searchQuery,
         filterTypes,
+        matchAny: matchAny === 'true',
+        excludedProjectUid:
+            typeof excludedProjectUid === 'string' ? excludedProjectUid : '',
         priority,
         due,
         defer,

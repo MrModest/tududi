@@ -1347,6 +1347,11 @@ async function importOwnData(
                 defer: view.defer,
                 tags: view.tags,
                 extras: view.extras,
+                match_any: view.match_any,
+                excluded_project_uid: view.excluded_project_uid
+                    ? uidRenames.projects[view.excluded_project_uid] ||
+                      view.excluded_project_uid
+                    : null,
                 recurring: view.recurring,
                 is_pinned: view.is_pinned,
             }));

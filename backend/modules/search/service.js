@@ -66,7 +66,8 @@ class SearchService {
         dueDateCondition,
         deferDateCondition,
         nowDate,
-        scopeWhere = null
+        scopeWhere = null,
+        tagMatch = null
     ) {
         const {
             searchQuery,
@@ -76,6 +77,7 @@ class SearchService {
             excludeSubtasks,
             status,
             taskStatus,
+            matchAny,
         } = params;
 
         const conditions = {};
@@ -126,8 +128,19 @@ class SearchService {
             }
         }
 
-        if (dueDateCondition) {
-            extraConditions.push(dueDateCondition);
+        const dateAndTagConditions = [];
+        if (tagMatch) dateAndTagConditions.push(tagMatch);
+        if (dueDateCondition) dateAndTagConditions.push(dueDateCondition);
+        if (extras.has('overdue')) {
+            dateAndTagConditions.push({
+                due_date: { [Op.lt]: nowDate },
+                completed_at: null,
+            });
+        }
+        if (matchAny && dateAndTagConditions.length > 0) {
+            extraConditions.push({ [Op.or]: dateAndTagConditions });
+        } else {
+            extraConditions.push(...dateAndTagConditions);
         }
 
         if (deferDateCondition) {
@@ -170,11 +183,6 @@ class SearchService {
                 ],
             });
             extraConditions.push({ recurring_parent_id: null });
-        }
-
-        if (extras.has('overdue')) {
-            extraConditions.push({ due_date: { [Op.lt]: nowDate } });
-            extraConditions.push({ completed_at: null });
         }
 
         if (extras.has('no_tags')) {
@@ -292,12 +300,17 @@ class SearchService {
         timezone,
         scope = null
     ) {
-        let matchingIds = null;
-        if (tagIds.length > 0) {
-            matchingIds = await searchRepository.findTaskIdsWithAllTags(tagIds);
-            if (matchingIds.length === 0) {
+        const { matchAny, tagNames, excludedProjectUid } = params;
+        let tagMatch = null;
+        if (tagNames.length > 0) {
+            const matchingIds =
+                tagIds.length > 0 && (!matchAny || tagIds.length === tagNames.length)
+                    ? await searchRepository.findTaskIdsWithAllTags(tagIds)
+                    : [];
+            if (!matchAny && matchingIds.length === 0) {
                 return { count: 0, results: [] };
             }
+            tagMatch = { id: { [Op.in]: matchingIds } };
         }
 
         const conditions = this.buildTaskConditions(
@@ -306,13 +319,25 @@ class SearchService {
             dueDateCondition,
             deferDateCondition,
             nowDate,
-            await scopeService.taskScopeWhere(scope)
+            await scopeService.taskScopeWhere(scope),
+            tagMatch
         );
-        if (matchingIds) {
-            conditions.id = { [Op.in]: matchingIds };
+        if (excludedProjectUid) {
+            const project = await Project.findOne({
+                where: { uid: excludedProjectUid },
+                attributes: ['id'],
+            });
+            if (project) {
+                conditions[Op.and].push({
+                    [Op.or]: [
+                        { project_id: null },
+                        { project_id: { [Op.ne]: project.id } },
+                    ],
+                });
+            }
         }
         const { include, tagInclude } = this.buildTaskInclude(
-            tagIds,
+            matchAny ? [] : tagIds,
             params.extras
         );
 
@@ -667,6 +692,9 @@ class SearchService {
         }
 
         const params = parseSearchParams(query);
+        if (params.matchAny || params.excludedProjectUid) {
+            params.filterTypes = ['Task'];
+        }
         const {
             filterTypes,
             tagNames,
@@ -682,7 +710,7 @@ class SearchService {
             userId,
             tagNames
         );
-        if (tagNames.length > 0 && tagIds.length === 0) {
+        if (!params.matchAny && !params.excludedProjectUid && tagNames.length > 0 && tagIds.length === 0) {
             return { results: [] };
         }
 

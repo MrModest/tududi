@@ -3,6 +3,9 @@
 const viewsRepository = require('./repository');
 const {
     validateName,
+    validateMatchAny,
+    validateExcludedProjectUid,
+    validateTaskOnlyFilters,
     validateTaskStatus,
     validateDue,
     validateDefer,
@@ -38,9 +41,14 @@ class ViewsService {
             extras,
             recurring,
             task_status,
+            match_any,
+            excluded_project_uid,
         } = data;
 
         const validatedName = validateName(name);
+        const matchAny = validateMatchAny(match_any);
+        const excludedProjectUid = validateExcludedProjectUid(excluded_project_uid);
+        validateTaskOnlyFilters(filters || [], matchAny, excludedProjectUid);
 
         return viewsRepository.createForUser(userId, {
             name: validatedName,
@@ -53,6 +61,8 @@ class ViewsService {
             extras: extras || [],
             recurring: recurring || null,
             task_status: validateTaskStatus(task_status),
+            match_any: matchAny,
+            excluded_project_uid: excludedProjectUid,
             is_pinned: false,
         });
     }
@@ -74,6 +84,8 @@ class ViewsService {
             extras,
             recurring,
             task_status,
+            match_any,
+            excluded_project_uid,
             is_pinned,
         } = data;
 
@@ -90,6 +102,19 @@ class ViewsService {
         if (task_status !== undefined)
             updates.task_status = validateTaskStatus(task_status);
         if (is_pinned !== undefined) updates.is_pinned = is_pinned;
+
+        if (match_any !== undefined)
+            updates.match_any = validateMatchAny(match_any);
+        if (excluded_project_uid !== undefined)
+            updates.excluded_project_uid = validateExcludedProjectUid(excluded_project_uid);
+
+        validateTaskOnlyFilters(
+            updates.filters ?? view.filters,
+            updates.match_any ?? view.match_any,
+            excluded_project_uid === undefined
+                ? view.excluded_project_uid
+                : updates.excluded_project_uid
+        );
 
         await viewsRepository.update(view, updates);
         return view;

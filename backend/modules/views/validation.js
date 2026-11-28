@@ -34,7 +34,35 @@ function validateDefer(defer) {
     return validateDateFilter(defer, 'Invalid defer date filter');
 }
 
+function validateMatchAny(value = false) {
+    if (typeof value !== 'boolean') {
+        throw new ValidationError('Match any must be a boolean');
+    }
+    return value;
+}
+
+function validateExcludedProjectUid(value) {
+    if (value == null || value === '') return null;
+    if (typeof value !== 'string' || !/^[a-z0-9_-]{1,255}$/i.test(value)) {
+        throw new ValidationError('Invalid excluded project UID');
+    }
+    return value;
+}
+
+function validateTaskOnlyFilters(filters, matchAny, excludedProjectUid) {
+    if (
+        (matchAny || excludedProjectUid) &&
+        filters.length > 0 &&
+        (filters.length !== 1 || filters[0] !== 'Task')
+    ) {
+        throw new ValidationError('These filters require a task View');
+    }
+}
+
 module.exports = {
+    validateMatchAny,
+    validateExcludedProjectUid,
+    validateTaskOnlyFilters,
     validateName,
     validateTaskStatus,
     validateDue,

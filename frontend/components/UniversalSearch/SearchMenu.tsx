@@ -12,6 +12,8 @@ import SearchResults from './SearchResults';
 import { useToast } from '../Shared/ToastContext';
 import { getApiPath } from '../../config/paths';
 import { getCsrfToken } from '../../utils/csrfService';
+import { fetchProjects } from '../../utils/projectsService';
+import { Project } from '../../entities/Project';
 
 interface SearchMenuProps {
     searchQuery: string;
@@ -135,6 +137,18 @@ const SearchMenu: React.FC<SearchMenuProps> = ({
     const [isSaving, setIsSaving] = useState(false);
     const [saveError, setSaveError] = useState('');
     const [showCriteria, setShowCriteria] = useState(false);
+    const [matchAny, setMatchAny] = useState(false);
+    const [excludedProjectUid, setExcludedProjectUid] = useState('');
+    const [availableProjects, setAvailableProjects] = useState<Project[]>([]);
+    const taskOnly = selectedFilters.length === 1 && selectedFilters[0] === 'Task';
+
+    useEffect(() => {
+        if (taskOnly) {
+            fetchProjects()
+                .then(setAvailableProjects)
+                .catch((error) => console.error('Error fetching projects:', error));
+        }
+    }, [taskOnly]);
 
     // Fetch available tags
     useEffect(() => {
@@ -223,6 +237,8 @@ const SearchMenu: React.FC<SearchMenuProps> = ({
                     task_status: selectedStatus || null,
                     due: selectedDue || null,
                     defer: selectedDefer || null,
+                    match_any: taskOnly && matchAny,
+                    excluded_project_uid: (taskOnly && excludedProjectUid) || null,
                     tags: selectedTags.length > 0 ? selectedTags : null,
                     extras: selectedExtras.length > 0 ? selectedExtras : null,
                 }),
@@ -484,7 +500,9 @@ const SearchMenu: React.FC<SearchMenuProps> = ({
         );
     };
 
-    const searchDescription = buildSearchDescription();
+    const searchDescription = taskOnly && matchAny
+        ? t('search.matchAnyTaskCriteria')
+        : buildSearchDescription();
     const hasActiveFilters =
         selectedFilters.length > 0 ||
         searchQuery.trim() ||
@@ -725,6 +743,38 @@ const SearchMenu: React.FC<SearchMenuProps> = ({
                             </div>
                         </div>
 
+                        {taskOnly && (
+                            <div className="mt-4 space-y-3 text-sm text-gray-700 dark:text-gray-300">
+                                <label className="flex items-center gap-2">
+                                    <input
+                                        type="checkbox"
+                                        checked={matchAny}
+                                        onChange={(e) => setMatchAny(e.target.checked)}
+                                        onMouseDown={(e) => e.stopPropagation()}
+                                        onTouchStart={(e) => e.stopPropagation()}
+                                    />
+                                    {t('search.matchAnyTaskCriteria')}
+                                </label>
+                                <label className="flex flex-wrap items-center gap-2">
+                                    {t('search.excludeProject')}
+                                    <select
+                                        className="rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm"
+                                        value={excludedProjectUid}
+                                        onChange={(e) => setExcludedProjectUid(e.target.value)}
+                                        onMouseDown={(e) => e.stopPropagation()}
+                                        onTouchStart={(e) => e.stopPropagation()}
+                                    >
+                                        <option value="">{t('search.noProjectExclusion')}</option>
+                                        {availableProjects.map((project) => (
+                                            <option key={project.uid} value={project.uid}>
+                                                {project.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                            </div>
+                        )}
+
                         {/* Save as Smart View Section */}
                         {hasActiveFilters && (
                             <div className="mt-4 pt-4 border-t border-gray-300 dark:border-gray-600">
@@ -817,6 +867,8 @@ const SearchMenu: React.FC<SearchMenuProps> = ({
                 selectedDefer={selectedDefer}
                 selectedTags={selectedTags}
                 selectedExtras={selectedExtras}
+                matchAny={taskOnly && matchAny}
+                excludedProjectUid={taskOnly ? excludedProjectUid : ''}
                 onClose={onClose}
             />
         </div>
